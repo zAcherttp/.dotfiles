@@ -6,6 +6,7 @@ Personal terminal configuration, themes, fonts, and developer ergonomics for mac
 ```
 ~/.dotfiles/
 ├── install.sh                  # 🚀 Idempotent 1-command installer
+├── AGENTS.md                   # Rules for AI agents editing this repo (CLAUDE.md imports it)
 ├── Brewfile                    # Homebrew bundle (CLI tools, casks)
 ├── README.md                   # Documentation
 ├── .gitignore                  # Keeps caches & secrets untracked
