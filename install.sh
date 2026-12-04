@@ -8,6 +8,18 @@ set -e
 DOTFILES_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 BACKUP_DIR="$HOME/.dotfiles_backup/$(date +%Y%m%d_%H%M%S)"
 
+# Flags combine: ./install.sh --brew --macos. --all is --brew --macos.
+BREW=0; MACOS=0; DEV_VOLUME=0
+for arg in "$@"; do
+    case "$arg" in
+        -b|--brew)    BREW=1 ;;
+        -m|--macos)   MACOS=1 ;;
+        --all)        BREW=1; MACOS=1 ;;
+        --dev-volume) DEV_VOLUME=1 ;;
+        *) echo "Unknown option: $arg (use --brew, --macos, --all, --dev-volume)" >&2; exit 2 ;;
+    esac
+done
+
 echo "🚀 Bootstrapping dotfiles from: $DOTFILES_DIR"
 
 # Helper function to safely symlink files with automatic backup
@@ -49,17 +61,23 @@ link_file "$DOTFILES_DIR/git/.gitignore_global" "$HOME/.gitignore_global"
 # ssh refuses to use a config in a world-writable directory.
 mkdir -p "$HOME/.ssh" && chmod 700 "$HOME/.ssh"
 link_file "$DOTFILES_DIR/ssh/config" "$HOME/.ssh/config"
-
-# gh wrapper: picks the gh account per repo, in every shell. ~/.local/bin comes
-# before Homebrew on PATH, so this shadows the real gh, which it then runs.
-link_file "$DOTFILES_DIR/bin/gh" "$HOME/.local/bin/gh"
 link_file "$DOTFILES_DIR/iris/config.toml" "$HOME/.config/iris/config.toml"
 link_file "$DOTFILES_DIR/iris/theme.toml" "$HOME/.config/iris/theme.toml"
-link_file "$DOTFILES_DIR/iterm2/VSCodeDark.itermcolors" "$HOME/.config/iterm2/VSCodeDark.itermcolors"
 link_file "$DOTFILES_DIR/vscode/settings.json" "$HOME/Library/Application Support/Code/User/settings.json"
 link_file "$DOTFILES_DIR/zed/settings.json" "$HOME/.config/zed/settings.json"
 link_file "$DOTFILES_DIR/uv/uv.toml" "$HOME/.config/uv/uv.toml"
 link_file "$DOTFILES_DIR/bun/.bunfig.toml" "$HOME/.bunfig.toml"
+
+# Commands in ~/.local/bin, which comes before Homebrew on PATH.
+# gh wrapper: picks the gh account per repo, in every shell, then runs the real gh.
+link_file "$DOTFILES_DIR/bin/gh" "$HOME/.local/bin/gh"
+# Rex ships its CLI inside the app instead of installing it.
+REX_CLI="/Applications/Rex.app/Contents/Helpers/Rex Server.rex/Contents/MacOS/rex"
+if [ -x "$REX_CLI" ]; then
+    link_file "$REX_CLI" "$HOME/.local/bin/rex"
+else
+    echo "  💡 Rex.app not found; run with --brew, then again to link the rex CLI."
+fi
 
 # Create local templates if not existing
 if [ ! -f "$HOME/.zshrc.local" ]; then
@@ -150,6 +168,20 @@ if [ ! -f "$HOME/.ssh/config.local" ]; then
 #
 # A work machine usually also wants a matching commit identity -- see the
 # includeIf block in ~/.gitconfig.local.
+#
+# Your own machines on the tailnet (Tailscale MagicDNS names). Listing the
+# post-quantum key exchanges strictly makes a downgrade fail instead of
+# connecting; ssh/config only prefers them. Both ends need OpenSSH 9.9+ for
+# mlkem768x25519 (sntrup761x25519 from 9.0).
+#
+#   Host <host>
+#       HostName <host>
+#       User <user>
+#       IdentityFile ~/.ssh/id_ed25519
+#       IdentitiesOnly yes
+#       AddKeysToAgent yes
+#       UseKeychain yes
+#       KexAlgorithms mlkem768x25519-sha256,sntrup761x25519-sha512
 EOF
     chmod 600 "$HOME/.ssh/config.local"
 fi
@@ -174,15 +206,34 @@ EOF
     chmod 600 "$HOME/.config/gh-accounts.local"
 fi
 
-# 3. Synchronize iTerm2 Colors
-if [ -f "$DOTFILES_DIR/scripts/sync_iterm_colors.py" ]; then
-    echo "🎨 Syncing iTerm2 colors..."
-    python3 "$DOTFILES_DIR/scripts/sync_iterm_colors.py" || true
+# 3. AI agents: one process rule (agents/processes.md) for every agent
+echo "🤖 Wiring agent rules..."
+CLAUDE_MD="$HOME/.claude/CLAUDE.md"
+mkdir -p "$HOME/.claude"
+if ! grep -qF 'agents/processes.md' "$CLAUDE_MD" 2>/dev/null; then
+    printf '@~/.dotfiles/agents/processes.md\n' >> "$CLAUDE_MD"
+    echo "  ✓ Claude imports agents/processes.md"
+else
+    echo "  ✓ Claude already imports agents/processes.md"
+fi
+"$DOTFILES_DIR/agents/sync.sh" | sed 's/^/  ✓ /'
+# The guard hook goes into Claude's settings, merged so other hooks stay.
+CLAUDE_SETTINGS="$HOME/.claude/settings.json"
+GUARD="$DOTFILES_DIR/agents/claude-rex-guard.sh"
+[ -f "$CLAUDE_SETTINGS" ] || echo '{}' > "$CLAUDE_SETTINGS"
+if grep -qF "$GUARD" "$CLAUDE_SETTINGS"; then
+    echo "  ✓ Claude rex guard hook already set"
+elif command -v jq >/dev/null 2>&1; then
+    jq --arg g "$GUARD" '.hooks.PreToolUse += [{"matcher":"Bash","hooks":[{"type":"command","command":$g}]}]' \
+        "$CLAUDE_SETTINGS" > "$CLAUDE_SETTINGS.tmp" && mv "$CLAUDE_SETTINGS.tmp" "$CLAUDE_SETTINGS"
+    echo "  ✓ Claude rex guard hook added"
+else
+    echo "  ⚠️  jq not found; add $GUARD as a Bash PreToolUse hook in $CLAUDE_SETTINGS"
 fi
 
 # 4. Optional Homebrew Bundle
 if command -v brew >/dev/null 2>&1 && [ -f "$DOTFILES_DIR/Brewfile" ]; then
-    if [ "$1" = "--brew" ] || [ "$1" = "-b" ]; then
+    if [ "$BREW" = 1 ]; then
         echo "🍺 Installing Homebrew dependencies..."
         brew bundle --file="$DOTFILES_DIR/Brewfile"
     else
@@ -191,7 +242,7 @@ if command -v brew >/dev/null 2>&1 && [ -f "$DOTFILES_DIR/Brewfile" ]; then
 fi
 
 # 5. Optional macOS Defaults
-if [ "$1" = "--macos" ] || [ "$1" = "-m" ] || [ "$1" = "--all" ]; then
+if [ "$MACOS" = 1 ]; then
     echo "⚙️  Running macOS system optimizations..."
     "$DOTFILES_DIR/scripts/macos.sh"
     echo "📂 Setting default apps for file types..."
@@ -199,7 +250,7 @@ if [ "$1" = "--macos" ] || [ "$1" = "-m" ] || [ "$1" = "--all" ]; then
 fi
 
 # 6. Optional dev volume (interactive: asks for sudo and a passphrase)
-if [ "$1" = "--dev-volume" ]; then
+if [ "$DEV_VOLUME" = 1 ]; then
     echo "💽 Setting up the dev volume..."
     "$DOTFILES_DIR/scripts/dev-volume.sh"
 elif [ ! -L "$HOME/dev" ]; then
@@ -208,3 +259,5 @@ fi
 
 echo ""
 echo "🎉 Dotfiles setup complete!"
+echo "💡 Once per machine: in Rex Settings, add terminal/VSCodeDark.itermcolors as a"
+echo "   custom palette and pick it for dark mode; sign in to Tailscale."
