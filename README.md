@@ -16,6 +16,10 @@ Personal terminal configuration, themes, fonts, and developer ergonomics for mac
 │   └── .gitignore_global       # Global Git ignore rules
 ├── ssh/
 │   └── config                  # GitHub host aliases (keys are NOT committed)
+├── agents/
+│   ├── processes.md            # Rule for all AI agents: long-running processes go in Rex
+│   ├── sync.sh                 # Copies it into ~/.codex/AGENTS.md and ~/.gemini/GEMINI.md
+│   └── claude-rex-guard.sh     # Claude Code PreToolUse hook that refuses backgrounding
 ├── iris/
 │   ├── config.toml             # Iris autocomplete configuration
 │   └── theme.toml              # Iris Emerald Branch color theme
