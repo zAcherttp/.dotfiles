@@ -1,13 +1,4 @@
 #!/usr/bin/env swift
-// Default apps for file types and URL schemes.
-// Run: swift scripts/file-associations.swift   (or ./install.sh, which calls it)
-//
-// Uses NSWorkspace, not duti/LSSetDefaultRoleHandler: the old API returns
-// success on public types (public.json, markdown, ...) but doesn't store them,
-// so Xcode, which claims those types, keeps winning.
-//
-// One extension maps to one type, so .ts and .mts open as video (IINA) even
-// when they're TypeScript. .tsx and .cts are code.
 
 import AppKit
 import UniformTypeIdentifiers
@@ -18,7 +9,6 @@ let studio = "com.Roblox.RobloxStudio"
 let console = "com.apple.Console"
 let chrome = "com.google.Chrome"
 
-// Types by identifier.
 let types: [(String, String)] = [
     ("public.json", zed),
     ("net.daringfireball.markdown", zed),
@@ -46,14 +36,12 @@ let types: [(String, String)] = [
     ("public.avchd-mpeg-2-transport-stream", iina),
 ]
 
-// Extensions with no public type of their own.
 let extensions: [(String, String)] = [
     ("luau", zed), ("lua", zed), ("jsonl", zed), ("conf", zed), ("cts", zed),
     ("zsh-theme", zed), ("local", zed),
     ("rbxl", studio), ("rbxlx", studio), ("rbxm", studio), ("rbxmx", studio),
 ]
 
-// Changing these asks for confirmation in a system dialog.
 let schemes: [(String, String)] = [("http", chrome), ("https", chrome)]
 
 let ws = NSWorkspace.shared

@@ -1,0 +1,14 @@
+# Host github-<account>
+#     HostName github.com
+#     User git
+#     IdentityFile ~/.ssh/github-<account>
+#     IdentitiesOnly yes
+
+# Host <host>
+#     HostName <host>
+#     User <user>
+#     IdentityFile ~/.ssh/id_ed25519
+#     IdentitiesOnly yes
+#     AddKeysToAgent yes
+#     UseKeychain yes
+#     KexAlgorithms mlkem768x25519-sha256,sntrup761x25519-sha512

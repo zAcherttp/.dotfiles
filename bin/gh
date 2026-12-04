@@ -1,68 +1,71 @@
 #!/bin/sh
-# gh, with the account chosen by the repo rather than by the shell.
-#
-# The zsh chpwd hook only switches GH_CONFIG_DIR in interactive shells, so
-# agents, editors and scripts -- which never cd interactively -- always got the
-# default account. This wrapper decides on every call instead, from rules in
-# ~/.config/gh-accounts.local (untracked: rules name accounts). First match wins:
-#
-#   owner  <github-owner>  <config-dir>   # -R/--repo owner/name, or an https remote
-#   remote <ssh-host>      <config-dir>   # origin's ssh host alias, e.g. github-<alias>
-#   path   <dir>           <config-dir>   # cwd is <dir> or below it
-#
-# <config-dir> is a gh config folder (~ allowed), or "default" for gh's own.
-# An explicit GH_CONFIG_DIR always wins. Installed as ~/.local/bin/gh.
 set -e
 
-# The real gh: the next one on PATH that is not this script.
-self=$(cd "$(dirname "$0")" && pwd -P)/$(basename "$0")
-real=""
-IFS=:
-for d in $PATH; do
-    [ -x "$d/gh" ] || continue
-    [ "$(cd "$d" && pwd -P)/gh" = "$self" ] && continue
-    [ "$(readlink "$d/gh" 2>/dev/null)" = "$self" ] && continue
-    real="$d/gh"; break
-done
-unset IFS
-[ -n "$real" ] || { echo "gh wrapper: no real gh on PATH" >&2; exit 127; }
+ACCOUNT_RULES="$HOME/.config/gh-accounts.local"
 
-# Print the config-dir of the first rule matching $owner, $host or $cwd.
-pick_rule() {
-    while read -r kind key val; do
-        case "$kind" in ''|\#*) continue ;; esac
-        key=$(printf '%s' "$key" | sed "s|^~|$HOME|")
+expand_tilde() { printf '%s' "$1" | sed "s|^~|$HOME|"; }
+
+real_gh_on_path() {
+    self=$(cd "$(dirname "$0")" && pwd -P)/$(basename "$0")
+    IFS=:
+    for dir in $PATH; do
+        [ -x "$dir/gh" ] || continue
+        [ "$(cd "$dir" && pwd -P)/gh" = "$self" ] && continue
+        [ "$(readlink "$dir/gh" 2>/dev/null)" = "$self" ] && continue
+        printf '%s\n' "$dir/gh"; return 0
+    done
+    return 1
+}
+
+repo_owner_from_args() {
+    previous=""
+    for arg in "$@"; do
+        case "$previous" in -R|--repo) printf '%s\n' "${arg%%/*}"; return 0 ;; esac
+        case "$arg" in --repo=*) repo=${arg#--repo=}; printf '%s\n' "${repo%%/*}"; return 0 ;; esac
+        previous=$arg
+    done
+}
+
+origin_url() { git remote get-url origin 2>/dev/null || true; }
+
+ssh_host_of() {
+    case "$1" in
+        git@*:*) host=${1#git@}; printf '%s\n' "${host%%:*}" ;;
+        ssh://*) host=${1#ssh://}; host=${host#*@}; printf '%s\n' "${host%%[:/]*}" ;;
+    esac
+}
+
+https_owner_of() {
+    case "$1" in
+        https://github.com/*) path=${1#https://github.com/}; printf '%s\n' "${path%%/*}" ;;
+    esac
+}
+
+first_matching_config_dir() {
+    owner=$1 host=$2 cwd=$3
+    while read -r kind key config_dir; do
+        key=$(expand_tilde "$key")
         case "$kind" in
             owner)  [ -n "$owner" ] && [ "$owner" = "$key" ] ;;
             remote) [ -n "$host" ] && [ "$host" = "$key" ] ;;
             path)   case "$cwd/" in "$key"/*) true ;; *) false ;; esac ;;
             *)      false ;;
-        esac && { printf '%s\n' "$val"; return 0; }
-    done
+        esac && { printf '%s\n' "$config_dir"; return 0; }
+    done < "$ACCOUNT_RULES"
     return 0
 }
 
-rules="$HOME/.config/gh-accounts.local"
-if [ -z "${GH_CONFIG_DIR:-}" ] && [ -f "$rules" ]; then
-    # Owner from -R/--repo, else from an https remote; host from an ssh remote.
-    owner=""; prev=""
-    for a in "$@"; do
-        case "$prev" in -R|--repo) owner=${a%%/*} ;; esac
-        case "$a" in --repo=*) r=${a#--repo=}; owner=${r%%/*} ;; esac
-        prev=$a
-    done
-    url=$(git remote get-url origin 2>/dev/null || true)
-    host=""
-    case "$url" in
-        git@*:*) host=${url#git@}; host=${host%%:*} ;;
-        ssh://*) host=${url#ssh://}; host=${host#*@}; host=${host%%[:/]*} ;;
-        https://github.com/*) [ -n "$owner" ] || { o=${url#https://github.com/}; owner=${o%%/*}; } ;;
-    esac
-    cwd=$(pwd -P)
-    dir=$(pick_rule < "$rules")
-    case "$dir" in
+real_gh=$(real_gh_on_path) || { echo "gh wrapper: no real gh on PATH" >&2; exit 127; }
+
+if [ -z "${GH_CONFIG_DIR:-}" ] && [ -f "$ACCOUNT_RULES" ]; then
+    url=$(origin_url)
+    owner=$(repo_owner_from_args "$@")
+    [ -n "$owner" ] || owner=$(https_owner_of "$url")
+    config_dir=$(first_matching_config_dir "$owner" "$(ssh_host_of "$url")" "$(pwd -P)")
+    case "$config_dir" in
         ''|default) ;;
-        *) GH_CONFIG_DIR=$(printf '%s' "$dir" | sed "s|^~|$HOME|"); export GH_CONFIG_DIR ;;
+        *) GH_CONFIG_DIR=$(expand_tilde "$config_dir"); export GH_CONFIG_DIR ;;
     esac
 fi
-exec "$real" "$@"
+
+exec "$real_gh" "$@"

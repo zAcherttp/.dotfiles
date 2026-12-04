@@ -17,6 +17,7 @@ Personal terminal configuration, themes, fonts, and developer ergonomics for mac
 │   └── .gitignore_global       # Global Git ignore rules
 ├── ssh/
 │   └── config                  # GitHub host aliases (keys are NOT committed)
+├── templates/                  # Starting points for the ~/.*.local files (install.sh copies when missing)
 ├── bin/
 │   └── gh                      # gh wrapper: account chosen per repo (~/.config/gh-accounts.local)
 ├── agents/
