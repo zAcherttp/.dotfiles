@@ -17,7 +17,7 @@ Personal terminal configuration, themes, fonts, and developer ergonomics for mac
 ├── ssh/
 │   └── config                  # GitHub host aliases (keys are NOT committed)
 ├── agents/
-│   ├── processes.md            # Rule for all AI agents: long-running processes go in Rex
+│   ├── processes.md            # Rule for all AI agents: commands inline, processes and agent swarms in Rex
 │   ├── sync.sh                 # Copies it into ~/.codex/AGENTS.md and ~/.gemini/GEMINI.md
 │   └── claude-rex-guard.sh     # Claude Code PreToolUse hook that refuses backgrounding
 ├── iris/
