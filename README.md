@@ -6,6 +6,7 @@ Personal terminal configuration, themes, fonts, and developer ergonomics for mac
 ```
 ~/.dotfiles/
 ├── install.sh                  # 🚀 Idempotent 1-command installer
+├── AGENTS.md                   # Rules for AI agents editing this repo (CLAUDE.md imports it)
 ├── Brewfile                    # Homebrew bundle (CLI tools, casks)
 ├── README.md                   # Documentation
 ├── .gitignore                  # Keeps caches & secrets untracked
@@ -16,11 +17,18 @@ Personal terminal configuration, themes, fonts, and developer ergonomics for mac
 │   └── .gitignore_global       # Global Git ignore rules
 ├── ssh/
 │   └── config                  # GitHub host aliases (keys are NOT committed)
+├── templates/                  # Starting points for the ~/.*.local files (install.sh copies when missing)
+├── bin/
+│   └── gh                      # gh wrapper: account chosen per repo (~/.config/gh-accounts.local)
+├── agents/
+│   ├── processes.md            # Rule for all AI agents: commands inline, processes and agent swarms in Rex
+│   ├── sync.sh                 # Copies it into ~/.codex/AGENTS.md and ~/.gemini/GEMINI.md
+│   └── claude-rex-guard.sh     # Claude Code PreToolUse hook that refuses backgrounding
 ├── iris/
 │   ├── config.toml             # Iris autocomplete configuration
 │   └── theme.toml              # Iris Emerald Branch color theme
-├── iterm2/
-│   └── VSCodeDark.itermcolors  # Deep Dark VS Code color preset
+├── terminal/
+│   └── VSCodeDark.itermcolors  # Terminal palette; import once in Rex settings
 ├── vscode/
 │   └── settings.json           # VS Code User settings & Nerd Font
 ├── zed/
@@ -31,7 +39,6 @@ Personal terminal configuration, themes, fonts, and developer ergonomics for mac
 │   └── .bunfig.toml            # bun cache on the dev volume
 ├── fonts/                      # SFMono Nerd Font OTF files
 └── scripts/
-    ├── sync_iterm_colors.py    # iTerm2 color palette sync tool
     ├── macos.sh                # macOS UI & key repeat defaults script
     ├── file-associations.swift # Default apps per file type (Zed, IINA, Roblox Studio)
     └── dev-volume.sh           # ~/dev on an encrypted, unindexed volume
@@ -50,6 +57,15 @@ cd ~/.dotfiles
 - `./install.sh --macos`: Applies macOS keyboard repeat rates and Finder tweaks.
 - `./install.sh --all`: Runs symlinks, Brewfile, and macOS system tweaks.
 - `./install.sh --dev-volume`: Moves `~/dev` onto its own volume (see below).
+
+Flags combine, as in `./install.sh --brew --macos`.
+
+### By hand, once per machine
+- **Terminal theme:** in Rex Settings, add `terminal/VSCodeDark.itermcolors` as
+  a custom palette ("Add a Ghostty or iTerm palette") and pick it for dark mode.
+  Rex keeps themes in its own settings, so the installer can't set it.
+- **Tailscale:** sign in from the menu bar. Each machine's SSH hosts go in
+  `~/.ssh/config.local` (the template shows a tailnet block).
 
 ## Dev volume
 
@@ -111,6 +127,7 @@ tells you what it expects; it never overwrites one that already exists.
 | `~/.gitconfig.local` | `git/.gitconfig` | Personal identity, plus `includeIf` for per-org ones |
 | `~/.gitconfig.<org>` | `~/.gitconfig.local` | One work/client identity |
 | `~/.ssh/config.local` | `ssh/config` | Work accounts, internal hosts |
+| `~/.config/gh-accounts.local` | `bin/gh` | Which gh account each owner, ssh alias, or folder uses |
 | `~/.ssh/github-*` | `ssh/config` | Key pairs (generated per machine, never committed) |
 
 ⚠️ **Git ignores a missing `includeIf` path silently** — no error, exit 0. If

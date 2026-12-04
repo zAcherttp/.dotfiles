@@ -1,0 +1,71 @@
+#!/bin/sh
+set -e
+
+ACCOUNT_RULES="$HOME/.config/gh-accounts.local"
+
+expand_tilde() { printf '%s' "$1" | sed "s|^~|$HOME|"; }
+
+real_gh_on_path() {
+    self=$(cd "$(dirname "$0")" && pwd -P)/$(basename "$0")
+    IFS=:
+    for dir in $PATH; do
+        [ -x "$dir/gh" ] || continue
+        [ "$(cd "$dir" && pwd -P)/gh" = "$self" ] && continue
+        [ "$(readlink "$dir/gh" 2>/dev/null)" = "$self" ] && continue
+        printf '%s\n' "$dir/gh"; return 0
+    done
+    return 1
+}
+
+repo_owner_from_args() {
+    previous=""
+    for arg in "$@"; do
+        case "$previous" in -R|--repo) printf '%s\n' "${arg%%/*}"; return 0 ;; esac
+        case "$arg" in --repo=*) repo=${arg#--repo=}; printf '%s\n' "${repo%%/*}"; return 0 ;; esac
+        previous=$arg
+    done
+}
+
+origin_url() { git remote get-url origin 2>/dev/null || true; }
+
+ssh_host_of() {
+    case "$1" in
+        git@*:*) host=${1#git@}; printf '%s\n' "${host%%:*}" ;;
+        ssh://*) host=${1#ssh://}; host=${host#*@}; printf '%s\n' "${host%%[:/]*}" ;;
+    esac
+}
+
+https_owner_of() {
+    case "$1" in
+        https://github.com/*) path=${1#https://github.com/}; printf '%s\n' "${path%%/*}" ;;
+    esac
+}
+
+first_matching_config_dir() {
+    owner=$1 host=$2 cwd=$3
+    while read -r kind key config_dir; do
+        key=$(expand_tilde "$key")
+        case "$kind" in
+            owner)  [ -n "$owner" ] && [ "$owner" = "$key" ] ;;
+            remote) [ -n "$host" ] && [ "$host" = "$key" ] ;;
+            path)   case "$cwd/" in "$key"/*) true ;; *) false ;; esac ;;
+            *)      false ;;
+        esac && { printf '%s\n' "$config_dir"; return 0; }
+    done < "$ACCOUNT_RULES"
+    return 0
+}
+
+real_gh=$(real_gh_on_path) || { echo "gh wrapper: no real gh on PATH" >&2; exit 127; }
+
+if [ -z "${GH_CONFIG_DIR:-}" ] && [ -f "$ACCOUNT_RULES" ]; then
+    url=$(origin_url)
+    owner=$(repo_owner_from_args "$@")
+    [ -n "$owner" ] || owner=$(https_owner_of "$url")
+    config_dir=$(first_matching_config_dir "$owner" "$(ssh_host_of "$url")" "$(pwd -P)")
+    case "$config_dir" in
+        ''|default) ;;
+        *) GH_CONFIG_DIR=$(expand_tilde "$config_dir"); export GH_CONFIG_DIR ;;
+    esac
+fi
+
+exec "$real_gh" "$@"

@@ -1,0 +1,3 @@
+# owner   <github-owner>     ~/.config/gh-<account>
+# remote  github-<account>   ~/.config/gh-<account>
+# path    ~/dev/<org>        default

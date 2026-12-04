@@ -1,21 +1,13 @@
 tap "versenilvis/iris"
 tap "deskflow/tap"
 tap "playcover/playcover", "https://github.com/PlayCover/homebrew-playcover"
-# Incredibly fast JavaScript runtime, bundler, test runner, and package manager
 brew "bun"
-# Play, record, convert, and stream select audio and video codecs
 brew "ffmpeg"
-# Fast Node.js version manager; owns every node install (see zsh/.zshrc)
 brew "fnm"
-# Command-line benchmarking tool
 brew "hyperfine"
-# Fast, disk space efficient package manager
 brew "pnpm"
-# Program that allows you to count code, quickly
 brew "tokei"
-# A highly customizable, blazing fast and context-aware CLI autocomplete/navigation tool
 brew "versenilvis/iris/iris", trusted: true
-# Customise mouse behavior
 cask "linearmouse"
 vscode "azemoh.one-monokai"
 vscode "azemoh.theme-onedark"
@@ -115,19 +107,20 @@ cask "google-chrome"
 cask "grandperspective"
 cask "homebrew-app"
 cask "iina"
-cask "iterm2"
 cask "lark"
 cask "localsend"
 cask "ollama-app"
 cask "playcover/playcover/playcover-community"
 cask "protonvpn"
 cask "puremac"
+cask "rex-app"
 cask "roblox"
 cask "robloxstudio"
 cask "rustdesk"
 cask "spotify"
 cask "steam"
 cask "t3-code"
+cask "tailscale-app"
 cask "telegram"
 cask "tldraw"
 cask "visual-studio-code"
