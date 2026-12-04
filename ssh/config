@@ -27,3 +27,11 @@ Host github-zacherttp
     IdentityFile ~/.ssh/github-zacherttp
     # Use only this key, instead of offering every key the agent holds.
     IdentitiesOnly yes
+
+# Prefer post-quantum hybrid key exchange everywhere. macOS's
+# /etc/ssh/crypto/apple.conf moves classical ecdh-sha2-nistp256 to the front,
+# and the client's order picks the algorithm, so without this the Mac never
+# offers PQ first. The ^ only reorders: servers without PQ still connect.
+# Hosts that must be PQ-only list it strictly in config.local, which wins.
+Host *
+    KexAlgorithms ^mlkem768x25519-sha256,sntrup761x25519-sha512
