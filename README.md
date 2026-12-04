@@ -16,6 +16,8 @@ Personal terminal configuration, themes, fonts, and developer ergonomics for mac
 │   └── .gitignore_global       # Global Git ignore rules
 ├── ssh/
 │   └── config                  # GitHub host aliases (keys are NOT committed)
+├── bin/
+│   └── gh                      # gh wrapper: account chosen per repo (~/.config/gh-accounts.local)
 ├── agents/
 │   ├── processes.md            # Rule for all AI agents: commands inline, processes and agent swarms in Rex
 │   ├── sync.sh                 # Copies it into ~/.codex/AGENTS.md and ~/.gemini/GEMINI.md
@@ -115,6 +117,7 @@ tells you what it expects; it never overwrites one that already exists.
 | `~/.gitconfig.local` | `git/.gitconfig` | Personal identity, plus `includeIf` for per-org ones |
 | `~/.gitconfig.<org>` | `~/.gitconfig.local` | One work/client identity |
 | `~/.ssh/config.local` | `ssh/config` | Work accounts, internal hosts |
+| `~/.config/gh-accounts.local` | `bin/gh` | Which gh account each owner, ssh alias, or folder uses |
 | `~/.ssh/github-*` | `ssh/config` | Key pairs (generated per machine, never committed) |
 
 ⚠️ **Git ignores a missing `includeIf` path silently** — no error, exit 0. If

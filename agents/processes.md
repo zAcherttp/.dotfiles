@@ -72,3 +72,12 @@ rex run -s <project> --label codex-<task> --focus=false -c <worktree> \
 Run it in a Rex pane on this Mac: `rex run -s <project> --label <name> -- ssh <host> '<cmd>'`.
 The remote process then shows in Rex too. (Rex has no Windows build yet, so
 `rex -S ssh://<host>` does not work for a Windows host.)
+
+## GitHub account
+
+`gh` is a wrapper (`~/.dotfiles/bin/gh`) that picks the account from the repo:
+its `-R owner/repo`, origin's ssh host alias, or the folder. Run plain `gh`
+from the repo's directory. Do not run `gh auth switch`, and do not set
+`GH_CONFIG_DIR` or `GH_TOKEN` unless the user asks: an explicit value
+overrides the wrapper. If `gh` answers as the wrong account, say so instead
+of switching.

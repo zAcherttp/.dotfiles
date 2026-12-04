@@ -49,6 +49,10 @@ link_file "$DOTFILES_DIR/git/.gitignore_global" "$HOME/.gitignore_global"
 # ssh refuses to use a config in a world-writable directory.
 mkdir -p "$HOME/.ssh" && chmod 700 "$HOME/.ssh"
 link_file "$DOTFILES_DIR/ssh/config" "$HOME/.ssh/config"
+
+# gh wrapper: picks the gh account per repo, in every shell. ~/.local/bin comes
+# before Homebrew on PATH, so this shadows the real gh, which it then runs.
+link_file "$DOTFILES_DIR/bin/gh" "$HOME/.local/bin/gh"
 link_file "$DOTFILES_DIR/iris/config.toml" "$HOME/.config/iris/config.toml"
 link_file "$DOTFILES_DIR/iris/theme.toml" "$HOME/.config/iris/theme.toml"
 link_file "$DOTFILES_DIR/iterm2/VSCodeDark.itermcolors" "$HOME/.config/iterm2/VSCodeDark.itermcolors"
@@ -148,6 +152,26 @@ if [ ! -f "$HOME/.ssh/config.local" ]; then
 # includeIf block in ~/.gitconfig.local.
 EOF
     chmod 600 "$HOME/.ssh/config.local"
+fi
+
+if [ ! -f "$HOME/.config/gh-accounts.local" ]; then
+    echo "  ✓ Creating template ~/.config/gh-accounts.local"
+    mkdir -p "$HOME/.config"
+    cat << 'EOF' > "$HOME/.config/gh-accounts.local"
+# ~/.config/gh-accounts.local - which gh account each repo uses, not committed.
+#
+# Read by bin/gh on every call. First match wins; no match uses gh's default
+# config. An explicit GH_CONFIG_DIR always wins. Uncomment and fill in:
+#
+# kind    key                    config-dir
+# owner   <github-owner>         ~/.config/gh-<account>   # -R owner/repo, https remotes
+# remote  github-<account>       ~/.config/gh-<account>   # ssh host alias in origin
+# path    ~/dev/<org>            default                  # cwd at or below a folder
+#
+# Log a second account into its own folder once:
+#   GH_CONFIG_DIR=~/.config/gh-<account> gh auth login
+EOF
+    chmod 600 "$HOME/.config/gh-accounts.local"
 fi
 
 # 3. Synchronize iTerm2 Colors
