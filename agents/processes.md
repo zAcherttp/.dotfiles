@@ -71,4 +71,4 @@ rex run -s <project> --label codex-<task> --focus=false -c <worktree> \
 
 Run it in a Rex pane on this Mac: `rex run -s <project> --label <name> -- ssh <host> '<cmd>'`.
 The remote process then shows in Rex too. (Rex has no Windows build yet, so
-`rex -S ssh://pc` does not work.)
+`rex -S ssh://<host>` does not work for a Windows host.)
