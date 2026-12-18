@@ -60,6 +60,11 @@ cd ~/.dotfiles
 
 Flags combine, as in `./install.sh --brew --macos`.
 
+The Brewfile installs; it does not update apps that update themselves. Most casks are marked `auto_updates`,
+so leave them to their own updaters and never run `brew upgrade --greedy`, which can put an older build over a
+newer one. Tools with their own installer (Claude Code, opencode, the Sentry CLI) stay out of the Brewfile.
+Check for drift with `brew bundle check --verbose --no-upgrade`.
+
 ### By hand, once per machine
 - **Terminal theme:** in Rex Settings, add `terminal/VSCodeDark.itermcolors` as
   a custom palette ("Add a Ghostty or iTerm palette") and pick it for dark mode.
