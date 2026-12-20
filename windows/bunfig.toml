@@ -1,0 +1,4 @@
+# ~/.bunfig.toml (global bun config), Windows
+# Keep bun's install cache on E:, next to the projects, so C: stays clean.
+[install.cache]
+dir = "E:/caches/bun"

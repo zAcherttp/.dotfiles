@@ -67,14 +67,37 @@ powershell/
 └── Microsoft.PowerShell_profile.ps1   # The profile, prompt included
 windows-terminal/
 └── dotfiles.json                      # Terminal fragment: VS Code Dark + SFMono
+windows/
+├── winget.json                        # Installed packages manifest (Windows "Brewfile")
+├── vscode-settings.json               # Windows VS Code User settings
+├── zed-settings.json                  # Windows Zed settings (no tokens)
+├── bunfig.toml                        # bun cache on E:\caches\bun
+└── uv.toml                            # uv cache on E:\caches\uv
+scripts/
+├── windows-doctor.ps1                 # PATH / stray / startup / tool-parity audit
+└── clean-workspace.ps1                # Workspace cleanup helper
 install.ps1                            # Idempotent Windows installer
 ```
 
 `install.ps1` replaces `Documents\PowerShell\Microsoft.PowerShell_profile.ps1`
 with a one-line stub that dot-sources `powershell/` here (the old file is
-backed up next to it), writes a `~/.pwsh.local.ps1` template for
-machine-specific settings, installs the Windows Terminal fragment, and
-installs `fonts/` if no SFMono is present.
+backed up next to it), writes `~/.pwsh.local.ps1` and `~/.gitconfig.local`
+templates for machine-specific settings, and links the configs (mirroring
+`install.sh` on macOS): `git/.gitconfig`, `git/.gitignore_global`,
+`ssh/config` (machine hosts kept in `~/.ssh/config.local`), the Windows
+VS Code and Zed settings, and the bun/uv cache configs. Files that differ are
+backed up to `~/.dotfiles-backups/` first. Zed's `context_servers` block and VS Code's `chat.pluginLocations` are copied from
+the live files because they hold API tokens and machine-specific plugin paths,
+which are never committed. Finally it installs the Windows Terminal fragment
+and `fonts/` if no SFMono is present.
+
+`windows/winget.json` is the package manifest: `winget import -i
+windows\winget.json` restores the toolset on a fresh machine.
+
+```powershell
+# Read-only audit; -FixPath backs up and prunes dead/duplicate PATH entries
+& "$HOME\.dotfiles\scripts\windows-doctor.ps1"
+```
 
 ### Why it is fast
 
