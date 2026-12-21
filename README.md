@@ -1,6 +1,7 @@
 # Dotfiles
 
 Personal terminal configuration, themes, fonts, and developer ergonomics for macOS.
+The `windows` branch adds a PowerShell 7 setup; see [Windows](#windows).
 
 ## Structure
 ```
@@ -71,6 +72,76 @@ Check for drift with `brew bundle check --verbose --no-upgrade`.
   Rex keeps themes in its own settings, so the installer can't set it.
 - **Tailscale:** sign in from the menu bar. Each machine's SSH hosts go in
   `~/.ssh/config.local` (the template shows a tailnet block).
+
+## Windows
+
+```powershell
+git clone -b windows <your-dotfiles-repo-url> $HOME\.dotfiles
+& $HOME\.dotfiles\install.ps1 -Tools -Tune   # -Tools: zoxide; -Tune: no pwsh telemetry/update check
+```
+
+Same look as the Mac: the cobalt2 prompt from oh-my-zsh, VS Code Dark
+colours, SFMono, and the Iris greens on the completion list.
+
+```
+powershell/
+└── Microsoft.PowerShell_profile.ps1   # The profile, prompt included
+windows-terminal/
+└── dotfiles.json                      # Terminal fragment: VS Code Dark + SFMono
+windows/
+├── winget.json                        # Installed packages manifest (Windows "Brewfile")
+├── vscode-settings.json               # Windows VS Code User settings
+├── zed-settings.json                  # Windows Zed settings (no tokens)
+├── bunfig.toml                        # bun cache on E:\caches\bun
+└── uv.toml                            # uv cache on E:\caches\uv
+scripts/
+├── windows-doctor.ps1                 # PATH / stray / startup / tool-parity audit
+└── clean-workspace.ps1                # Workspace cleanup helper
+install.ps1                            # Idempotent Windows installer
+```
+
+`install.ps1` replaces `Documents\PowerShell\Microsoft.PowerShell_profile.ps1`
+with a one-line stub that dot-sources `powershell/` here (the old file is
+backed up next to it), writes `~/.pwsh.local.ps1` and `~/.gitconfig.local`
+templates for machine-specific settings, and links the configs (mirroring
+`install.sh` on macOS): `git/.gitconfig`, `git/.gitignore_global`,
+`ssh/config` (machine hosts kept in `~/.ssh/config.local`), the Windows
+VS Code and Zed settings, and the bun/uv cache configs. Files that differ are
+backed up to `~/.dotfiles-backups/` first. Zed's `context_servers` block and VS Code's `chat.pluginLocations` are copied from
+the live files because they hold API tokens and machine-specific plugin paths,
+which are never committed. Finally it installs the Windows Terminal fragment
+and `fonts/` if no SFMono is present.
+
+`windows/winget.json` is the package manifest: `winget import -i
+windows\winget.json` restores the toolset on a fresh machine.
+
+```powershell
+# Read-only audit; -FixPath backs up and prunes dead/duplicate PATH entries
+& "$HOME\.dotfiles\scripts\windows-doctor.ps1"
+```
+
+### Why it is fast
+
+| | Cost |
+|---|---|
+| Profile at startup | ~110 ms, of which ~45 ms is PSReadLine loading (pwsh loads it anyway) |
+| Prompt | 1–5 ms, drawn in-process (oh-my-posh took ~100 ms per prompt) |
+| zoxide | ~40 ms on the first idle, from a cached init script |
+
+- **No prompt engine.** The cobalt2 theme is ported to PowerShell. The branch
+  is read from `.git/HEAD`; `git status` (30–50 ms) runs in the background
+  and the prompt repaints only if green/yellow changed.
+- **No module loads before the first prompt.** A bare pwsh never loads
+  `Microsoft.PowerShell.Utility` or `.Management`; the first `Select-Object`,
+  `Join-Path` or `Register-EngineEvent` costs 20–60 ms to load one. Startup
+  code uses .NET and `$ExecutionContext` instead.
+- **Lite mode.** Shells that only run a command (`pwsh -c`, scripts, coding
+  agents, redirected input) get functions only. Force either mode with
+  `$env:PWSH_PROFILE_MODE = 'full'` or `'lite'`.
+- **Caches** in `%LOCALAPPDATA%\pwsh-profile`, rebuilt when the tool changes.
+
+`Show-ProfileStatus` shows the mode, per-phase load times, the last prompt's
+draw time, and anything that failed to load.
 
 ## Dev volume
 

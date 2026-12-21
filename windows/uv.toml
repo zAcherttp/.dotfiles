@@ -1,0 +1,3 @@
+# %APPDATA%\uv\uv.toml (Windows)
+# Keep uv's cache on E:, next to the projects, so C: stays clean.
+cache-dir = "E:/caches/uv"
