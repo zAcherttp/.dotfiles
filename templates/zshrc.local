@@ -1,0 +1,2 @@
+# export SOME_API_TOKEN="..."
+# export PATH="$HOME/some/tool:$PATH"

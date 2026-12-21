@@ -1,0 +1,6 @@
+[user]
+    name = Your Name
+    email = 0000000+you@users.noreply.github.com
+
+# [includeIf "gitdir:~/dev/<org>/"]
+#     path = ~/.gitconfig.<org>
